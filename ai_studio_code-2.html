@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAGE: Shadows of Steel 3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #060609;
+      color: #ece6dc;
+      font-family: "Georgia", "Times New Roman", serif;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #world-ui {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .floating-enemy-ui {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      width: 96px;
+      text-align: center;
+    }
+
+    .floating-hp {
+      height: 5px;
+      background: rgba(10, 10, 12, 0.85);
+      border: 1px solid rgba(212, 175, 110, 0.4);
+      margin-bottom: 2px;
+    }
+
+    .floating-hp > div {
+      height: 100%;
+      background: #c92424;
+    }
+
+    .floating-pos {
+      height: 4px;
+      width: 78%;
+      margin: 0 auto;
+      background: rgba(10, 10, 12, 0.85);
+      border: 1px solid rgba(212, 175, 110, 0.3);
+    }
+
+    .floating-pos > div {
+      height: 100%;
+      margin: 0 auto;
+      background: #ffaa2b;
+    }
+
+    .lock-dot {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: rgba(255, 255, 255, 0.8);
+      box-shadow: 0 0 12px #fff;
+      transform: translate(-50%, -50%);
+    }
+
+    .deathblow-orb {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff3d2e 0%, #8a0808 75%);
+      border: 2px solid #ffd27a;
+      box-shadow: 0 0 22px #ff2211;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: sans-serif;
+      font-size: 12px;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    .perilous-kanji {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      color: #ff2b1f;
+      font-size: 44px;
+      font-weight: bold;
+      text-shadow: 0 0 20px #ff0000, 0 2px 8px #000;
+      text-align: center;
+    }
+
+    .perilous-kanji span {
+      display: block;
+      font-family: system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: #ffdcd6;
+    }
+
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #top-bar {
+      position: absolute;
+      top: 14px;
+      left: 24px;
+      right: 24px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: #dcd2c0;
+      text-shadow: 0 2px 6px #000;
+    }
+
+    #objective-text {
+      color: #e6b86a;
+      font-family: system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    #boss-hud {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44%;
+      min-width: 300px;
+    }
+
+    #boss-top-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+
+    #boss-nodes {
+      display: flex;
+      gap: 6px;
+    }
+
+    .deathblow-node {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #d4a359;
+      background: radial-gradient(circle, #ff3322 0%, #8b0000 80%);
+      box-shadow: 0 0 8px #ff2e1f;
+    }
+
+    .deathblow-node.spent {
+      background: rgba(25, 25, 25, 0.7);
+      border-color: #555;
+      box-shadow: none;
+    }
+
+    #boss-name {
+      font-size: 14px;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 6px #000;
+    }
+
+    .bar-container {
+      background: rgba(10, 10, 14, 0.85);
+      border: 1px solid rgba(212, 175, 110, 0.45);
+      overflow: hidden;
+    }
+
+    .boss-hp-wrap { height: 10px; margin-bottom: 4px; }
+    .boss-posture-wrap { height: 7px; width: 78%; margin: 0 auto; }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #7e1111, #cc2525);
+    }
+
+    .posture-fill {
+      height: 100%;
+      width: 0%;
+      margin: 0 auto;
+      background: linear-gradient(90deg, #ff7b00, #ffd147, #ff7b00);
+      box-shadow: 0 0 10px rgba(255, 174, 0, 0.7);
+    }
+
+    #interact-prompt {
+      position: absolute;
+      bottom: 135px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(12, 12, 16, 0.88);
+      border: 1px solid #d4a359;
+      padding: 9px 18px;
+      font-family: system-ui, sans-serif;
+      font-size: 13px;
+      color: #f4ead6;
+    }
+
+    #player-hud {
+      position: absolute;
+      bottom: 24px;
+      left: 26px;
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    #gourd-box {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      border: 1px solid rgba(212, 175, 110, 0.55);
+      background: rgba(15, 16, 20, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      color: #7ee29a;
+    }
+
+    #gourd-count {
+      position: absolute;
+      bottom: 2px;
+      right: 5px;
+      font-size: 13px;
+      color: #fff;
+      font-family: sans-serif;
+      font-weight: bold;
+    }
+
+    .key-hint {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
+      color: #cbb894;
+      font-family: sans-serif;
+    }
+
+    #player-bars { width: 290px; }
+    .player-hp-wrap { height: 12px; margin-bottom: 5px; }
+    .player-posture-wrap { height: 8px; margin-bottom: 5px; }
+
+    #player-label {
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #c8beac;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    #controls-bar {
+      position: absolute;
+      bottom: 20px;
+      right: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px 12px;
+      max-width: 560px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      color: rgba(235, 228, 215, 0.78);
+      background: rgba(8, 8, 10, 0.62);
+      padding: 7px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    #controls-bar b { color: #eab967; }
+
+    #banner-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 15;
+      animation: bannerPulse 1.5s ease-out forwards;
+    }
+
+    #banner-kanji {
+      font-size: 104px;
+      font-weight: bold;
+      color: #d61c1c;
+      text-shadow: 0 0 35px rgba(255, 20, 20, 0.9), 0 4px 12px #000;
+      line-height: 1;
+    }
+
+    #banner-sub {
+      font-size: 22px;
+      letter-spacing: 8px;
+      color: #f4ebd9;
+      text-shadow: 0 2px 10px #000;
+      margin-top: 8px;
+    }
+
+    @keyframes bannerPulse {
+      0% { opacity: 0; transform: scale(1.22); }
+      20% { opacity: 1; transform: scale(1); }
+      80% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(0.95); }
+    }
+
+    #menu-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(16, 14, 18, 0.78), rgba(4, 4, 6, 0.94));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      padding: 20px;
+    }
+
+    .menu-box {
+      text-align: center;
+      max-width: 680px;
+      padding: 36px 40px;
+      border: 1px solid rgba(212, 175, 110, 0.45);
+      background: rgba(12, 12, 16, 0.92);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .kanji-title {
+      font-size: 22px;
+      color: #c9332b;
+      letter-spacing: 6px;
+      margin-bottom: 8px;
+    }
+
+    .menu-box h1 {
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      letter-spacing: 4px;
+      color: #f4ebd9;
+      margin-bottom: 16px;
+    }
+
+    .menu-box p {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #bdb3a3;
+      margin-bottom: 24px;
+    }
+
+    .danger-text {
+      color: #ff382e;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .menu-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #9c1f1a, #63110d);
+      color: #f7efe2;
+      border: 1px solid #d4a359;
+      padding: 13px 32px;
+      font-size: 14px;
+      letter-spacing: 2.5px;
+      font-family: "Georgia", serif;
+      cursor: pointer;
+    }
+
+    .secondary-btn {
+      background: rgba(24, 24, 30, 0.9);
+      color: #e6d8be;
+      border: 1px solid rgba(212, 175, 110, 0.55);
+      padding: 13px 22px;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      font-family: system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .primary-btn:hover, .secondary-btn:hover {
+      filter: brightness(1.18);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 3D Floating Enemy Markers Container -->
+    <div id="world-ui"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div id="top-bar">
+        <div id="area-name">ASHINA OUTSKIRTS — DILAPIDATED TEMPLE</div>
+        <div id="objective-text">Enemies Remaining: <span id="enemies-left">6</span></div>
+      </div>
+
+      <div id="boss-hud" class="hidden">
+        <div id="boss-top-row">
+          <div id="boss-nodes"></div>
+          <div id="boss-name">GENICHIRO, WAY OF TOMOE</div>
+        </div>
+        <div class="bar-container boss-hp-wrap">
+          <div id="boss-hp-bar" class="hp-fill"></div>
+        </div>
+        <div class="bar-container boss-posture-wrap">
+          <div id="boss-posture-bar" class="posture-fill"></div>
+        </div>
+      </div>
+
+      <div id="interact-prompt" class="hidden">Press <b>E</b> to Rest at Sculptor's Idol</div>
+
+      <div id="player-hud">
+        <div id="gourd-box">
+          <span class="gourd-icon">⚱</span>
+          <span id="gourd-count">4</span>
+          <span class="key-hint">R</span>
+        </div>
+        <div id="player-bars">
+          <div class="bar-container player-hp-wrap">
+            <div id="player-hp-bar" class="hp-fill"></div>
+          </div>
+          <div class="bar-container player-posture-wrap">
+            <div id="player-posture-bar" class="posture-fill"></div>
+          </div>
+          <div id="player-label">WOLF (SEKIRO) &nbsp;•&nbsp; CLICK SCREEN FOR MOUSE LOOK</div>
+        </div>
+      </div>
+
+      <div id="controls-bar">
+        <span><b>WASD</b> Move</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>Space</b> Jump / Stomp</span>
+        <span><b>L-Click / J</b> Attack &amp; Deathblow</span>
+        <span><b>R-Click / K</b> Deflect / Guard</span>
+        <span><b>F / L</b> Dash &amp; Mikiri</span>
+        <span><b>U</b> Ichimonji</span>
+        <span><b>Tab / C</b> Lock-On</span>
+        <span><b>R</b> Heal</span>
+        <span><b>E</b> Idol</span>
+      </div>
+    </div>
+
+    <!-- Cinematic Kanji Banner -->
+    <div id="banner-overlay" class="hidden">
+      <div id="banner-kanji">忍殺</div>
+      <div id="banner-sub">SHINOBI EXECUTION</div>
+    </div>
+
+    <!-- Main Menu / Death / Victory -->
+    <div id="menu-overlay">
+      <div class="menu-box">
+        <div class="kanji-title">影・隻狼伝 3D</div>
+        <h1 id="menu-title">KAGE: SHADOWS OF STEEL</h1>
+        <p id="menu-subtitle">
+          Explore the 3D Open World of Ashina. Travel from the Dilapidated Temple through the Bamboo Outpost &amp; Torii Bridge up to Genichiro at the Castle Keep.<br /><br />
+          <b>WASD</b> to move, <b>Mouse</b> (or Arrow Keys) to rotate camera, <b>Tab / C</b> to Lock-On.<br />
+          Tap <b>Right-Click / K</b> right as blades connect to <b>Deflect</b>.<br />
+          When <span class="danger-text">危</span> flashes: <b>F / L</b> into thrusts for <b>Mikiri Counter</b>, or <b>Space</b> to jump over sweeps.
+        </p>
+        <div class="menu-actions">
+          <button id="start-btn" class="primary-btn">ENTER ASHINA (3D)</button>
+          <button id="fullscreen-btn" class="secondary-btn">FULLSCREEN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // ---------- DOM ELEMENTS ----------
+    const canvas = document.getElementById("gameCanvas");
+    const worldUI = document.getElementById("world-ui");
+    const hudEl = document.getElementById("hud");
+    const menuOverlay = document.getElementById("menu-overlay");
+    const menuTitle = document.getElementById("menu-title");
+    const menuSubtitle = document.getElementById("menu-subtitle");
+    const startBtn = document.getElementById("start-btn");
+    const fullscreenBtn = document.getElementById("fullscreen-btn");
+
+    const areaNameEl = document.getElementById("area-name");
+    const enemiesLeftEl = document.getElementById("enemies-left");
+    const interactPrompt = document.getElementById("interact-prompt");
+
+    const bossHud = document.getElementById("boss-hud");
+    const bossNameEl = document.getElementById("boss-name");
+    const bossNodesEl = document.getElementById("boss-nodes");
+    const bossHpBar = document.getElementById("boss-hp-bar");
+    const bossPostureBar = document.getElementById("boss-posture-bar");
+
+    const playerHpBar = document.getElementById("player-hp-bar");
+    const playerPostureBar = document.getElementById("player-posture-bar");
+    const gourdCountEl = document.getElementById("gourd-count");
+
+    const bannerOverlay = document.getElementById("banner-overlay");
+    const bannerKanji = document.getElementById("banner-kanji");
+    const bannerSub = document.getElementById("banner-sub");
+
+    fullscreenBtn.addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    // ---------- PROCEDURAL WEB AUDIO SFX ----------
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playTone(f1, f2, dur, type = "sine", vol = 0.2) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    function playNoise(dur, filterFreq = 1800, vol = 0.16) {
+      if (!audioCtx) return;
+      const size = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = filterFreq;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start();
+    }
+
+    const SFX = {
+      slash() { playNoise(0.11, 2400, 0.15); playTone(310, 140, 0.1, "triangle", 0.08); },
+      deflect() {
+        playTone(1700, 960, 0.22, "triangle", 0.28);
+        playTone(2800, 1950, 0.14, "sine", 0.18);
+        playNoise(0.08, 4200, 0.16);
+      },
+      block() { playTone(460, 210, 0.14, "square", 0.13); playNoise(0.09, 1200, 0.14); },
+      hit() { playTone(150, 45, 0.18, "sawtooth", 0.22); playNoise(0.12, 900, 0.18); },
+      perilous() { playTone(880, 520, 0.35, "sawtooth", 0.22); playTone(1320, 980, 0.28, "triangle", 0.14); },
+      mikiri() { playTone(900, 1900, 0.16, "triangle", 0.24); playTone(140, 55, 0.25, "sine", 0.28); },
+      deathblow() {
+        playTone(120, 32, 0.65, "sawtooth", 0.34);
+        playNoise(0.35, 1600, 0.25);
+        playTone(980, 320, 0.4, "triangle", 0.18);
+      },
+      heal() { playTone(420, 760, 0.3, "sine", 0.16); playTone(620, 980, 0.28, "triangle", 0.12); },
+    };
+
+    // ---------- THREE.JS SCENE SETUP ----------
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0e18);
+    scene.fog = new THREE.FogExp2(0x101421, 0.0082);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 380);
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const hemiLight = new THREE.HemisphereLight(0x8899bb, 0x1a1916, 0.85);
+    scene.add(hemiLight);
+
+    const moonLight = new THREE.DirectionalLight(0xdce6ff, 1.45);
+    moonLight.position.set(45, 75, -55);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.set(2048, 2048);
+    moonLight.shadow.camera.near = 10;
+    moonLight.shadow.camera.far = 220;
+    const sBound = 95;
+    moonLight.shadow.camera.left = -sBound;
+    moonLight.shadow.camera.right = sBound;
+    moonLight.shadow.camera.top = sBound;
+    moonLight.shadow.camera.bottom = -sBound;
+    scene.add(moonLight);
+
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(12, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf4ecd8 })
+    );
+    moonMesh.position.set(95, 115, -140);
+    scene.add(moonMesh);
+
+    // ---------- OPEN WORLD TERRAIN ----------
+    const WORLD_LIMIT = 112;
+
+    function getTerrainHeight(x, z) {
+      const plateauBlend = THREE.MathUtils.clamp((-z - 42) / 28, 0, 1);
+      const hills =
+        Math.sin(x * 0.045) * 2.2 +
+        Math.cos(z * 0.042) * 2.0 +
+        Math.sin((x + z) * 0.025) * 1.8;
+      const roadFactor = Math.exp(-(x * x) / 140);
+      const roadHeight = -z * 0.075;
+      const raw = hills * (1 - 0.65 * roadFactor) + roadHeight;
+      return THREE.MathUtils.lerp(raw, 6.2, plateauBlend);
+    }
+
+    function createGroundTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const g = c.getContext("2d");
+      g.fillStyle = "#22291e";
+      g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 6000; i++) {
+        g.fillStyle = Math.random() > 0.5 ? "rgba(45,60,36,0.35)" : "rgba(25,28,22,0.4)";
+        g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(28, 28);
+      return tex;
+    }
+
+    const terrainGeo = new THREE.PlaneGeometry(260, 260, 110, 110);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const posAttr = terrainGeo.attributes.position;
+    for (let i = 0; i < posAttr.count; i++) {
+      const vx = posAttr.getX(i);
+      const vz = posAttr.getZ(i);
+      posAttr.setY(i, getTerrainHeight(vx, vz));
+    }
+    terrainGeo.computeVertexNormals();
+
+    const terrainMesh = new THREE.Mesh(
+      terrainGeo,
+      new THREE.MeshStandardMaterial({ map: createGroundTexture(), roughness: 0.95 })
+    );
+    terrainMesh.receiveShadow = true;
+    scene.add(terrainMesh);
+
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x3a3734, roughness: 0.9 });
+    for (let z = 62; z >= -60; z -= 3.5) {
+      const x = Math.sin(z * 0.06) * 3.5;
+      const y = getTerrainHeight(x, z) + 0.06;
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.25, 3.8), roadMat);
+      slab.position.set(x, y, z);
+      slab.receiveShadow = true;
+      scene.add(slab);
+    }
+
+    const courtyard = new THREE.Mesh(new THREE.BoxGeometry(44, 0.4, 42), roadMat);
+    courtyard.position.set(0, getTerrainHeight(0, -82) + 0.08, -82);
+    courtyard.receiveShadow = true;
+    scene.add(courtyard);
+
+    // ---------- OPEN WORLD PROPS & LANDMARKS ----------
+    const obstacles = [];
+
+    function addToriiGate(x, z) {
+      const y = getTerrainHeight(x, z);
+      const grp = new THREE.Group();
+      const redMat = new THREE.MeshStandardMaterial({ color: 0x9e1f19, roughness: 0.7 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1d, roughness: 0.8 });
+
+      const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 7.5, 10), redMat);
+      pL.position.set(-3.2, 3.75, 0);
+      pL.castShadow = true;
+      const pR = pL.clone();
+      pR.position.x = 3.2;
+
+      const topBeam = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.6, 0.9), darkMat);
+      topBeam.position.set(0, 7.5, 0);
+      topBeam.castShadow = true;
+      const subBeam = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.42, 0.6), redMat);
+      subBeam.position.set(0, 6.2, 0);
+
+      grp.add(pL, pR, topBeam, subBeam);
+      grp.position.set(x, y, z);
+      scene.add(grp);
+      obstacles.push({ x: x - 3.2, z, r: 0.6 }, { x: x + 3.2, z, r: 0.6 });
+    }
+
+    addToriiGate(0, 32);
+    addToriiGate(0, -18);
+    addToriiGate(0, -56);
+
+    function addPagoda(x, z) {
+      const y = getTerrainHeight(x, z);
+      const grp = new THREE.Group();
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.85 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.75 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b281d, roughness: 0.9 });
+
+      for (let tier = 0; tier < 3; tier++) {
+        const w = 13 - tier * 2.5;
+        const h = 4.2;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), wallMat);
+        base.position.y = tier * 4.8 + h / 2;
+        base.castShadow = true;
+        base.receiveShadow = true;
+
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.92, 2.2, 4), roofMat);
+        roof.rotation.y = Math.PI / 4;
+        roof.position.y = tier * 4.8 + h + 0.9;
+        roof.castShadow = true;
+        grp.add(base, roof);
+      }
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 3.2, 8), woodMat);
+      spire.position.y = 16.5;
+      grp.add(spire);
+      grp.position.set(x, y, z);
+      scene.add(grp);
+      obstacles.push({ x, z, r: 7.5 });
+    }
+
+    addPagoda(0, -102);
+
+    const idols = [];
+    function addIdol(x, z, label) {
+      const y = getTerrainHeight(x, z);
+      const grp = new THREE.Group();
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x5c5b58, roughness: 0.9 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 1.4), stoneMat);
+      base.position.y = 0.5;
+      const statue = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 1.5, 8), stoneMat);
+      statue.position.y = 1.65;
+      const flame = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.28),
+        new THREE.MeshBasicMaterial({ color: 0x55ccff })
+      );
+      flame.position.y = 2.75;
+
+      const light = new THREE.PointLight(0x55ccff, 3.2, 16);
+      light.position.y = 2.8;
+      grp.add(base, statue, flame, light);
+      grp.position.set(x, y, z);
+      scene.add(grp);
+      idols.push({ x, y, z, label, flame });
+      obstacles.push({ x, z, r: 1.0 });
+    }
+
+    addIdol(-7, 54, "DILAPIDATED TEMPLE");
+    addIdol(8, -46, "ASHINA CASTLE GATE");
+
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.9 });
+    const leavesMat = new THREE.MeshStandardMaterial({ color: 0x223d28, roughness: 0.85 });
+    const bambooMat = new THREE.MeshStandardMaterial({ color: 0x456b38, roughness: 0.7 });
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x44454a, roughness: 0.92 });
+
+    for (let i = 0; i < 120; i++) {
+      const x = (Math.random() - 0.5) * 210;
+      const z = (Math.random() - 0.5) * 200;
+      if (Math.abs(x) < 10 && z > -65 && z < 68) continue;
+      if (Math.abs(x) < 25 && z <= -60 && z >= -108) continue;
+
+      const y = getTerrainHeight(x, z);
+      if (i % 3 === 0) {
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 9 + Math.random() * 4, 6), bambooMat);
+        stalk.position.set(x, y + 4.5, z);
+        stalk.castShadow = true;
+        scene.add(stalk);
+        obstacles.push({ x, z, r: 0.4 });
+      } else if (i % 3 === 1) {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 4, 7), trunkMat);
+        trunk.position.set(x, y + 2, z);
+        trunk.castShadow = true;
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.5, 7), leavesMat);
+        crown.position.set(x, y + 5.8, z);
+        crown.castShadow = true;
+        scene.add(trunk, crown);
+        obstacles.push({ x, z, r: 0.7 });
+      } else {
+        const r = 1.2 + Math.random() * 1.8;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockMat);
+        rock.position.set(x, y + r * 0.45, z);
+        rock.rotation.set(Math.random(), Math.random(), 0);
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        scene.add(rock);
+        obstacles.push({ x, z, r: r * 0.85 });
+      }
+    }
+
+    for (let z = 48; z >= -52; z -= 20) {
+      const side = (z / 20) % 2 === 0 ? 5.2 : -5.2;
+      const y = getTerrainHeight(side, z);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), rockMat);
+      post.position.set(side, y + 1.1, z);
+      const glow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.42, 0.42),
+        new THREE.MeshBasicMaterial({ color: 0xffaa44 })
+      );
+      glow.position.set(side, y + 2.4, z);
+      const lgt = new THREE.PointLight(0xff9933, 2.4, 14);
+      lgt.position.set(side, y + 2.5, z);
+      scene.add(post, glow, lgt);
+    }
+
+    const petalCount = 260;
+    const petalGeo = new THREE.BufferGeometry();
+    const petalPos = new Float32Array(petalCount * 3);
+    for (let i = 0; i < petalCount; i++) {
+      petalPos[i * 3] = (Math.random() - 0.5) * 160;
+      petalPos[i * 3 + 1] = 2 + Math.random() * 25;
+      petalPos[i * 3 + 2] = (Math.random() - 0.5) * 160;
+    }
+    petalGeo.setAttribute("position", new THREE.BufferAttribute(petalPos, 3));
+    const petalPts = new THREE.Points(
+      petalGeo,
+      new THREE.PointsMaterial({ color: 0xffc4cc, size: 0.28, transparent: true, opacity: 0.7 })
+    );
+    scene.add(petalPts);
+
+    const sparks = [];
+    const sparkGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+    function spawnSparks3D(pos, colorHex, count = 18, speed = 11) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(sparkGeo, mat);
+        m.position.copy(pos);
+        scene.add(m);
+        sparks.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * speed * 2,
+          vy: Math.random() * speed + 2,
+          vz: (Math.random() - 0.5) * speed * 2,
+          life: 0.25 + Math.random() * 0.25,
+        });
+      }
+    }
+
+    // ---------- ARTICULATED 3D SAMURAI BUILDER ----------
+    function buildSamuraiMesh(cloakHex, weaponType = "katana", hasHorns = false) {
+      const root = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1a1b22, roughness: 0.7 });
+      const cloakMat = new THREE.MeshStandardMaterial({ color: cloakHex, roughness: 0.8 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd6b89c, roughness: 0.7 });
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xeaf1f8, metalness: 0.85, roughness: 0.2 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.88, 0.42), bodyMat);
+      torso.position.y = 1.28;
+      torso.castShadow = true;
+      root.add(torso);
+
+      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.24, 0.48), cloakMat);
+      shoulder.position.y = 1.62;
+      shoulder.castShadow = true;
+      root.add(shoulder);
+
+      const cape = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.95, 0.1), cloakMat);
+      cape.position.set(0, 1.15, -0.26);
+      cape.rotation.x = 0.15;
+      root.add(cape);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), skinMat);
+      head.position.y = 1.96;
+      head.castShadow = true;
+      root.add(head);
+
+      const helm = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6),
+        new THREE.MeshStandardMaterial({ color: 0x15161b, roughness: 0.6 })
+      );
+      helm.position.y = 1.99;
+      root.add(helm);
+
+      if (hasHorns) {
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0xd4a359, metalness: 0.6, roughness: 0.3 });
+        const hL = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.36, 6), hornMat);
+        hL.position.set(0.16, 2.24, 0.12);
+        hL.rotation.z = -0.35;
+        const hR = hL.clone();
+        hR.position.x = -0.16;
+        hR.rotation.z = 0.35;
+        root.add(hL, hR);
+      }
+
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.84, 0.24), bodyMat);
+      legL.position.set(0.18, 0.42, 0);
+      legL.castShadow = true;
+      const legR = legL.clone();
+      legR.position.x = -0.18;
+      root.add(legL, legR);
+
+      const armPivot = new THREE.Group();
+      armPivot.position.set(-0.44, 1.56, 0.08);
+      const bladeLen = weaponType === "spear" ? 2.45 : weaponType === "odachi" ? 1.95 : 1.48;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.07, bladeLen), bladeMat);
+      blade.position.set(0, 0, bladeLen / 2 + 0.15);
+      blade.castShadow = true;
+      armPivot.add(blade);
+      root.add(armPivot);
+
+      return { root, armPivot, legL, legR, cape };
+    }
+
+    // ---------- INPUT ----------
+    const keys = {};
+    const justPressed = {};
+    let mouseDeltaX = 0;
+    let mouseDeltaY = 0;
+    let isDraggingMouse = false;
+
+    window.addEventListener("keydown", (e) => {
+      if (["Space", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (!keys[e.code]) justPressed[e.code] = true;
+      keys[e.code] = true;
+    });
+    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (gameState !== "playing") return;
+      ensureAudio();
+      if (document.pointerLockElement !== canvas) {
+        canvas.requestPointerLock?.();
+      }
+      isDraggingMouse = true;
+      if (e.button === 0) { if (!keys["MouseLeft"]) justPressed["MouseLeft"] = true; keys["MouseLeft"] = true; }
+      if (e.button === 2) { if (!keys["MouseRight"]) justPressed["MouseRight"] = true; keys["MouseRight"] = true; }
+    });
+
+    window.addEventListener("mouseup", (e) => {
+      isDraggingMouse = false;
+      if (e.button === 0) keys["MouseLeft"] = false;
+      if (e.button === 2) keys["MouseRight"] = false;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (gameState !== "playing") return;
+      if (document.pointerLockElement === canvas || isDraggingMouse) {
+        mouseDeltaX += e.movementX;
+        mouseDeltaY += e.movementY;
+      }
+    });
+
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    function consumed(list) { return list.some((k) => justPressed[k]); }
+    function isHeld(list) { return list.some((k) => keys[k]); }
+
+    // ---------- GAME ENTITIES ----------
+    let gameState = "menu";
+    let hitstop = 0;
+    let shakeTime = 0;
+    let shakeIntensity = 0;
+    let camYaw = 0;
+    let camPitch = 0.42;
+
+    let player = null;
+    let enemies = [];
+    let lockedTarget = null;
+
+    function createPlayer() {
+      const model = buildSamuraiMesh(0x8c3b25, "katana", false);
+      scene.add(model.root);
+      const startX = 0;
+      const startZ = 56;
+      return {
+        model,
+        pos: new THREE.Vector3(startX, getTerrainHeight(startX, startZ), startZ),
+        vel: new THREE.Vector3(),
+        yaw: Math.PI,
+        hp: 100,
+        maxHp: 100,
+        posture: 0,
+        maxPosture: 100,
+        gourds: 4,
+        state: "idle",
+        stateTimer: 0,
+        deflectTimer: 0,
+        invulnTimer: 0,
+        hasHitThisSwing: false,
+        onGround: true,
+        animTime: 0,
+      };
+    }
+
+    const ENEMY_SPAWNS = [
+      { name: "ASHINA OUTPOST GUARD", x: -2, z: 36, nodes: 1, hp: 100, posture: 85, speed: 5.2, weapon: "katana", cloak: 0x3b4d5e, horns: false, isBoss: false },
+      { name: "ASHINA PATROL", x: 6, z: 16, nodes: 1, hp: 105, posture: 90, speed: 5.5, weapon: "katana", cloak: 0x3b4d5e, horns: false, isBoss: false },
+      { name: "SPEAR HUNTER ENSHIN", x: -4, z: -8, nodes: 2, hp: 135, posture: 110, speed: 6.0, weapon: "spear", cloak: 0x36593d, horns: true, isBoss: false },
+      { name: "BRIDGE SENTINEL", x: 5, z: -26, nodes: 1, hp: 120, posture: 100, speed: 5.8, weapon: "spear", cloak: 0x36593d, horns: false, isBoss: false },
+      { name: "LONE SHADOW SWORDSMAN", x: -12, z: -44, nodes: 2, hp: 155, posture: 125, speed: 6.8, weapon: "katana", cloak: 0x4b2f59, horns: true, isBoss: false },
+      { name: "GENICHIRO, WAY OF TOMOE", x: 0, z: -82, nodes: 2, hp: 210, posture: 160, speed: 7.2, weapon: "odachi", cloak: 0x7a1c1c, horns: true, isBoss: true },
+    ];
+
+    function spawnEnemies() {
+      for (const e of enemies) {
+        scene.remove(e.model.root);
+        e.uiEl?.remove();
+      }
+      enemies = ENEMY_SPAWNS.map((cfg) => {
+        const model = buildSamuraiMesh(cfg.cloak, cfg.weapon, cfg.horns);
+        const y = getTerrainHeight(cfg.x, cfg.z);
+        model.root.position.set(cfg.x, y, cfg.z);
+        scene.add(model.root);
+
+        const uiEl = document.createElement("div");
+        uiEl.className = "floating-enemy-ui hidden";
+        uiEl.innerHTML = `<div class="floating-hp"><div></div></div><div class="floating-pos"><div></div></div>`;
+        worldUI.appendChild(uiEl);
+
+        return {
+          cfg,
+          model,
+          uiEl,
+          pos: new THREE.Vector3(cfg.x, y, cfg.z),
+          vel: new THREE.Vector3(),
+          yaw: 0,
+          hp: cfg.hp,
+          maxHp: cfg.hp,
+          posture: 0,
+          maxPosture: cfg.posture,
+          nodesLeft: cfg.nodes,
+          state: "idle",
+          stateTimer: 0,
+          cooldown: 0.7,
+          comboLeft: 0,
+          attackHitDone: false,
+          aggro: false,
+        };
+      });
+    }
+
+    function showBanner(kanji, sub, dur = 1.45) {
+      bannerKanji.textContent = kanji;
+      bannerSub.textContent = sub;
+      bannerOverlay.classList.remove("hidden");
+      bannerOverlay.style.animation = "none";
+      void bannerOverlay.offsetWidth;
+      bannerOverlay.style.animation = "";
+      setTimeout(() => bannerOverlay.classList.add("hidden"), dur * 1000);
+    }
+
+    function startGame() {
+      ensureAudio();
+      menuOverlay.classList.add("hidden");
+      hudEl.classList.remove("hidden");
+      if (!player) player = createPlayer();
+      else {
+        player.pos.set(0, getTerrainHeight(0, 56), 56);
+        player.vel.set(0, 0, 0);
+        player.hp = player.maxHp;
+        player.posture = 0;
+        player.gourds = 4;
+        player.state = "idle";
+      }
+      camYaw = 0;
+      lockedTarget = null;
+      spawnEnemies();
+      gameState = "playing";
+      showBanner("隻狼", "ASHINA AWAITS", 1.3);
+    }
+
+    startBtn.addEventListener("click", startGame);
+
+    function resolveWorldBoundsAndObstacles(pos, radius = 0.65) {
+      pos.x = THREE.MathUtils.clamp(pos.x, -WORLD_LIMIT, WORLD_LIMIT);
+      pos.z = THREE.MathUtils.clamp(pos.z, -WORLD_LIMIT, WORLD_LIMIT);
+      for (const ob of obstacles) {
+        const dx = pos.x - ob.x;
+        const dz = pos.z - ob.z;
+        const minDist = ob.r + radius;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minDist * minDist && d2 > 0.0001) {
+          const d = Math.sqrt(d2);
+          pos.x = ob.x + (dx / d) * minDist;
+          pos.z = ob.z + (dz / d) * minDist;
+        }
+      }
+    }
+
+    // ---------- PLAYER UPDATE ----------
+    function updatePlayer(dt) {
+      const p = player;
+      p.animTime += dt;
+      if (p.deflectTimer > 0) p.deflectTimer -= dt;
+      if (p.invulnTimer > 0) p.invulnTimer -= dt;
+
+      camYaw -= mouseDeltaX * 0.0026;
+      camPitch = THREE.MathUtils.clamp(camPitch + mouseDeltaY * 0.0022, 0.14, 1.05);
+      mouseDeltaX = 0;
+      mouseDeltaY = 0;
+      if (isHeld(["ArrowLeft"])) camYaw += 2.2 * dt;
+      if (isHeld(["ArrowRight"])) camYaw -= 2.2 * dt;
+      if (isHeld(["ArrowUp"])) camPitch = Math.max(0.14, camPitch - 1.2 * dt);
+      if (isHeld(["ArrowDown"])) camPitch = Math.min(1.05, camPitch + 1.2 * dt);
+
+      if (consumed(["Tab", "KeyC"])) {
+        if (lockedTarget && lockedTarget.state !== "dead") {
+          lockedTarget = null;
+        } else {
+          let best = null;
+          let bestDist = 26;
+          for (const e of enemies) {
+            if (e.state === "dead") continue;
+            const d = p.pos.distanceTo(e.pos);
+            if (d < bestDist) { bestDist = d; best = e; }
+          }
+          lockedTarget = best;
+        }
+      }
+      if (lockedTarget && (lockedTarget.state === "dead" || p.pos.distanceTo(lockedTarget.pos) > 32)) {
+        lockedTarget = null;
+      }
+
+      if (lockedTarget) {
+        const dx = lockedTarget.pos.x - p.pos.x;
+        const dz = lockedTarget.pos.z - p.pos.z;
+        const desiredYaw = Math.atan2(-dx, -dz);
+        let diff = desiredYaw - camYaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        camYaw += diff * Math.min(1, dt * 6);
+      }
+
+      const hpRatio = p.hp / p.maxHp;
+      const recMult = 0.45 + 0.55 * hpRatio;
+      if (p.state === "guard") p.posture = Math.max(0, p.posture - 26 * recMult * dt);
+      else if (p.state === "idle") p.posture = Math.max(0, p.posture - 12 * recMult * dt);
+
+      if (p.stateTimer > 0) {
+        p.stateTimer -= dt;
+        if (p.stateTimer <= 0) {
+          if (p.state === "heal") {
+            p.hp = Math.min(p.maxHp, p.hp + 50);
+            SFX.heal();
+            spawnSparks3D(p.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), 0x66ff99, 14, 5);
+          }
+          p.state = "idle";
+          p.hasHitThisSwing = false;
+        }
+      }
+
+      let nearest = null;
+      let nearestDist = Infinity;
+      for (const e of enemies) {
+        if (e.state === "dead") continue;
+        const d = p.pos.distanceTo(e.pos);
+        if (d < nearestDist) { nearestDist = d; nearest = e; }
+      }
+
+      const actionable = p.state === "idle" || p.state === "guard";
+
+      const guardHeld = isHeld(["MouseRight", "KeyK"]);
+      if (consumed(["MouseRight", "KeyK"]) && actionable) {
+        p.deflectTimer = 0.22;
+        p.state = "guard";
+      }
+      if (p.state === "guard" && !guardHeld) p.state = "idle";
+
+      if (consumed(["MouseLeft", "KeyJ"]) && actionable) {
+        if (nearest && nearest.state === "broken" && nearestDist < 4.0) {
+          performDeathblow(nearest);
+          return;
+        }
+        const target = lockedTarget || (nearestDist < 5.5 ? nearest : null);
+        if (target) p.yaw = Math.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z);
+        p.state = "attack";
+        p.stateTimer = 0.26;
+        p.hasHitThisSwing = false;
+        p.vel.x = Math.sin(p.yaw) * 4.5;
+        p.vel.z = Math.cos(p.yaw) * 4.5;
+        SFX.slash();
+      }
+
+      if (consumed(["KeyU"]) && actionable && p.onGround) {
+        const target = lockedTarget || (nearestDist < 6 ? nearest : null);
+        if (target) p.yaw = Math.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z);
+        p.state = "ichimonji";
+        p.stateTimer = 0.48;
+        p.hasHitThisSwing = false;
+        SFX.slash();
+      }
+
+      if (consumed(["KeyF", "KeyL"]) && actionable) {
+        const thrustEnemy = enemies.find(
+          (e) => e.state === "perilous_thrust" && e.stateTimer < 0.45 && p.pos.distanceTo(e.pos) < 5.2
+        );
+        if (thrustEnemy) {
+          performMikiri(thrustEnemy);
+          return;
+        }
+        p.state = "dash";
+        p.stateTimer = 0.24;
+        p.invulnTimer = 0.24;
+        p.vel.x = Math.sin(p.yaw) * 18;
+        p.vel.z = Math.cos(p.yaw) * 18;
+      }
+
+      if (consumed(["KeyR"]) && actionable && p.gourds > 0 && p.hp < p.maxHp) {
+        p.gourds--;
+        p.state = "heal";
+        p.stateTimer = 0.48;
+      }
+
+      let nearIdol = null;
+      for (const id of idols) {
+        if (Math.hypot(p.pos.x - id.x, p.pos.z - id.z) < 3.6) nearIdol = id;
+      }
+      interactPrompt.classList.toggle("hidden", !nearIdol);
+      if (nearIdol && consumed(["KeyE"]) && actionable) {
+        p.hp = p.maxHp;
+        p.posture = 0;
+        p.gourds = 4;
+        SFX.heal();
+        spawnSparks3D(p.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), 0x55ccff, 22, 6);
+        showBanner("休", "IDOL RESTORED", 1.1);
+      }
+
+      if (consumed(["Space"]) && actionable && p.onGround) {
+        p.vel.y = 10.5;
+        p.onGround = false;
+      }
+
+      if (!p.onGround && p.vel.y < 0 && nearest && nearestDist < 2.4 && p.pos.y - nearest.pos.y > 0.8) {
+        if (nearest.state === "perilous_sweep" || nearest.state === "windup") {
+          p.vel.y = 9.5;
+          nearest.posture = Math.min(nearest.maxPosture, nearest.posture + 42);
+          nearest.state = "staggered";
+          nearest.stateTimer = 0.6;
+          SFX.mikiri();
+          spawnSparks3D(nearest.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xffaa33, 20, 8);
+          checkEnemyPostureBreak(nearest);
+        }
+      }
+
+      if (p.state === "idle" || p.state === "guard" || !p.onGround) {
+        let moveForward = 0;
+        let moveRight = 0;
+        if (isHeld(["KeyW"])) moveForward += 1;
+        if (isHeld(["KeyS"])) moveForward -= 1;
+        if (isHeld(["KeyD"])) moveRight += 1;
+        if (isHeld(["KeyA"])) moveRight -= 1;
+
+        const fx = -Math.sin(camYaw);
+        const fz = -Math.cos(camYaw);
+        const rx = Math.cos(camYaw);
+        const rz = -Math.sin(camYaw);
+
+        let mx = fx * moveForward + rx * moveRight;
+        let mz = fz * moveForward + rz * moveRight;
+        const len = Math.hypot(mx, mz);
+        const sprinting = isHeld(["ShiftLeft", "ShiftRight"]) && p.state === "idle";
+        const spd = p.state === "guard" ? 3.8 : sprinting ? 10.8 : 7.2;
+
+        if (len > 0.01) {
+          mx /= len;
+          mz /= len;
+          p.vel.x = mx * spd;
+          p.vel.z = mz * spd;
+          p.yaw = Math.atan2(mx, mz);
+        } else {
+          p.vel.x *= 0.72;
+          p.vel.z *= 0.72;
+        }
+      } else if (p.state !== "dash") {
+        p.vel.x *= 0.85;
+        p.vel.z *= 0.85;
+      }
+
+      if ((p.state === "attack" && p.stateTimer < 0.16 && !p.hasHitThisSwing) ||
+          (p.state === "ichimonji" && p.stateTimer < 0.24 && !p.hasHitThisSwing)) {
+        const reach = p.state === "ichimonji" ? 3.8 : 3.2;
+        for (const e of enemies) {
+          if (e.state === "dead") continue;
+          if (p.pos.distanceTo(e.pos) <= reach) {
+            p.hasHitThisSwing = true;
+            handlePlayerHitsEnemy(e, p.state === "ichimonji");
+            break;
+          }
+        }
+      }
+
+      p.vel.y -= 26 * dt;
+      p.pos.addScaledVector(p.vel, dt);
+      resolveWorldBoundsAndObstacles(p.pos, 0.6);
+
+      const groundY = getTerrainHeight(p.pos.x, p.pos.z);
+      if (p.pos.y <= groundY) {
+        p.pos.y = groundY;
+        p.vel.y = 0;
+        p.onGround = true;
+      }
+
+      p.model.root.position.copy(p.pos);
+      p.model.root.rotation.y = p.yaw;
+      animateSamuraiModel(p.model, p.state, Math.hypot(p.vel.x, p.vel.z), p.animTime);
+
+      if (p.pos.z < -60) areaNameEl.textContent = "ASHINA CASTLE — UPPER KEEP";
+      else if (p.pos.z < -20) areaNameEl.textContent = "ASHINA CASTLE GATE";
+      else if (p.pos.z < 20) areaNameEl.textContent = "BAMBOO OUTPOST";
+      else areaNameEl.textContent = "ASHINA OUTSKIRTS — DILAPIDATED TEMPLE";
+    }
+
+    function animateSamuraiModel(model, state, horizSpeed, t) {
+      const walkAmt = Math.min(1, horizSpeed / 7) * 0.55;
+      model.legL.rotation.x = Math.sin(t * 11) * walkAmt;
+      model.legR.rotation.x = -Math.sin(t * 11) * walkAmt;
+      model.cape.rotation.x = 0.15 + Math.min(0.65, horizSpeed * 0.05);
+
+      if (state === "guard") {
+        model.armPivot.rotation.set(-0.9, 0.7, 0);
+      } else if (state === "windup" || state === "ichimonji") {
+        model.armPivot.rotation.set(-2.1, 0, 0);
+      } else if (state === "attack" || state === "strike" || state === "deathblow") {
+        model.armPivot.rotation.set(0.6, -0.7, 0);
+      } else if (state === "broken") {
+        model.armPivot.rotation.set(0.9, 0, 0);
+      } else {
+        model.armPivot.rotation.set(-0.25 + Math.sin(t * 3) * 0.06, 0, 0);
+      }
+    }
+
+    function handlePlayerHitsEnemy(e, isIchimonji) {
+      e.aggro = true;
+      const blocked = (e.state === "idle" || e.state === "chase" || e.state === "recovering") && !isIchimonji && Math.random() < 0.6;
+      const mid = player.pos.clone().lerp(e.pos, 0.5).add(new THREE.Vector3(0, 1.4, 0));
+
+      if (blocked) {
+        e.posture += 14;
+        e.hp = Math.max(1, e.hp - 3);
+        SFX.block();
+        spawnSparks3D(mid, 0xffaa33, 12, 8);
+      } else {
+        e.hp = Math.max(0, e.hp - (isIchimonji ? 25 : 14));
+        e.posture = Math.min(e.maxPosture, e.posture + (isIchimonji ? 38 : 18));
+        if (isIchimonji) player.posture = Math.max(0, player.posture - 30);
+        SFX.hit();
+        hitstop = isIchimonji ? 0.08 : 0.04;
+        shakeTime = 0.14;
+        shakeIntensity = isIchimonji ? 0.45 : 0.2;
+        spawnSparks3D(mid, 0xff3322, 16, 10);
+        if (e.state !== "perilous_thrust" && e.state !== "perilous_sweep" && e.state !== "broken") {
+          e.state = "staggered";
+          e.stateTimer = 0.24;
+        }
+      }
+      checkEnemyPostureBreak(e);
+    }
+
+    function checkEnemyPostureBreak(e) {
+      if ((e.posture >= e.maxPosture || e.hp <= 0) && e.state !== "broken" && e.state !== "dead") {
+        e.state = "broken";
+        e.stateTimer = 2.8;
+        e.posture = e.maxPosture;
+        SFX.deflect();
+        hitstop = 0.09;
+        shakeTime = 0.2;
+        shakeIntensity = 0.4;
+        spawnSparks3D(e.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xffd24a, 24, 12);
+      }
+    }
+
+    function performMikiri(e) {
+      const p = player;
+      p.state = "dash";
+      p.stateTimer = 0.28;
+      p.invulnTimer = 0.45;
+      p.yaw = Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
+      e.posture = Math.min(e.maxPosture, e.posture + 56);
+      e.hp = Math.max(1, e.hp - 14);
+      e.state = "staggered";
+      e.stateTimer = 0.9;
+      SFX.mikiri();
+      hitstop = 0.11;
+      shakeTime = 0.22;
+      shakeIntensity = 0.5;
+      spawnSparks3D(e.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), 0xff7722, 26, 12);
+      checkEnemyPostureBreak(e);
+    }
+
+    function performDeathblow(e) {
+      const p = player;
+      p.state = "deathblow";
+      p.stateTimer = 0.55;
+      p.invulnTimer = 0.85;
+      p.yaw = Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
+      SFX.deathblow();
+      hitstop = 0.16;
+      shakeTime = 0.35;
+      shakeIntensity = 0.7;
+      spawnSparks3D(e.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xff1111, 38, 14);
+
+      e.nodesLeft--;
+      if (e.nodesLeft > 0) {
+        e.hp = e.maxHp;
+        e.posture = 0;
+        e.state = "recovering";
+        e.stateTimer = 0.9;
+        showBanner("忍殺", "DEATHBLOW", 1.0);
+      } else {
+        e.hp = 0;
+        e.state = "dead";
+        e.model.root.visible = false;
+        e.uiEl.classList.add("hidden");
+        if (lockedTarget === e) lockedTarget = null;
+        showBanner("忍殺", e.cfg.isBoss ? "IMMORTALITY SEVERED" : "SHINOBI EXECUTION", 1.6);
+
+        const alive = enemies.filter((x) => x.state !== "dead").length;
+        if (alive === 0) {
+          setTimeout(() => {
+            gameState = "victory";
+            document.exitPointerLock?.();
+            menuTitle.textContent = "ASHINA CONQUERED";
+            menuSubtitle.innerHTML = "All guardians and Genichiro have fallen.<br/>You are a true master of the blade.";
+            startBtn.textContent = "PLAY AGAIN";
+            menuOverlay.classList.remove("hidden");
+          }, 1700);
+        }
+      }
+    }
+
+    // ---------- ENEMIES UPDATE ----------
+    function updateEnemies(dt) {
+      const p = player;
+      for (const e of enemies) {
+        if (e.state === "dead") continue;
+
+        const dist = p.pos.distanceTo(e.pos);
+        if (dist < (e.cfg.isBoss ? 22 : 16)) e.aggro = true;
+        if (!e.aggro) {
+          animateSamuraiModel(e.model, "idle", 0, performance.now() * 0.001);
+          continue;
+        }
+
+        const dx = p.pos.x - e.pos.x;
+        const dz = p.pos.z - e.pos.z;
+        const targetYaw = Math.atan2(dx, dz);
+
+        if (e.cooldown > 0) e.cooldown -= dt;
+        if (e.state === "idle" || e.state === "chase") {
+          e.posture = Math.max(0, e.posture - 7 * (e.hp / e.maxHp) * dt);
+        }
+
+        if (e.state === "broken") {
+          e.stateTimer -= dt;
+          e.vel.set(0, 0, 0);
+          if (e.stateTimer <= 0) {
+            e.posture = e.maxPosture * 0.55;
+            if (e.hp <= 0) e.hp = Math.ceil(e.maxHp * 0.25);
+            e.state = "idle";
+          }
+        } else if (e.state === "staggered" || e.state === "recovering") {
+          e.stateTimer -= dt;
+          e.vel.multiplyScalar(0.8);
+          if (e.stateTimer <= 0) { e.state = "idle"; e.cooldown = 0.35; }
+        } else if (e.state === "idle" || e.state === "chase") {
+          e.yaw = targetYaw;
+          if (dist > 2.9) {
+            e.state = "chase";
+            e.vel.x = Math.sin(e.yaw) * e.cfg.speed;
+            e.vel.z = Math.cos(e.yaw) * e.cfg.speed;
+          } else {
+            e.state = "idle";
+            e.vel.set(0, 0, 0);
+            if (e.cooldown <= 0) chooseEnemyAttack(e);
+          }
+        } else if (e.state === "windup") {
+          e.stateTimer -= dt;
+          e.vel.multiplyScalar(0.8);
+          if (e.stateTimer <= 0) {
+            e.state = "strike";
+            e.stateTimer = 0.16;
+            e.attackHitDone = false;
+            e.vel.x = Math.sin(e.yaw) * 7.5;
+            e.vel.z = Math.cos(e.yaw) * 7.5;
+            SFX.slash();
+          }
+        } else if (e.state === "strike") {
+          e.stateTimer -= dt;
+          if (!e.attackHitDone && e.stateTimer < 0.11 && dist < 3.4) {
+            e.attackHitDone = true;
+            resolveEnemyHit(e, "normal");
+          }
+          if (e.stateTimer <= 0) {
+            if (e.comboLeft > 0) {
+              e.comboLeft--;
+              e.yaw = targetYaw;
+              e.state = "windup";
+              e.stateTimer = 0.24;
+            } else {
+              e.state = "idle";
+              e.cooldown = e.cfg.isBoss ? 0.55 : 0.9;
+            }
+          }
+        } else if (e.state === "perilous_thrust" || e.state === "perilous_sweep") {
+          e.stateTimer -= dt;
+          if (e.stateTimer > 0.18) {
+            e.vel.multiplyScalar(0.8);
+          } else if (!e.attackHitDone) {
+            if (e.state === "perilous_thrust") {
+              e.vel.x = Math.sin(e.yaw) * 14;
+              e.vel.z = Math.cos(e.yaw) * 14;
+            }
+            if (dist < (e.state === "perilous_thrust" ? 4.2 : 3.6)) {
+              e.attackHitDone = true;
+              resolveEnemyHit(e, e.state);
+            }
+          }
+          if (e.stateTimer <= 0) {
+            e.state = "idle";
+            e.cooldown = 0.9;
+          }
+        }
+
+        e.pos.x += e.vel.x * dt;
+        e.pos.z += e.vel.z * dt;
+        resolveWorldBoundsAndObstacles(e.pos, 0.65);
+        e.pos.y = getTerrainHeight(e.pos.x, e.pos.z);
+
+        e.model.root.position.copy(e.pos);
+        e.model.root.rotation.y = e.yaw;
+        animateSamuraiModel(e.model, e.state, Math.hypot(e.vel.x, e.vel.z), performance.now() * 0.001);
+      }
+    }
+
+    function chooseEnemyAttack(e) {
+      const r = Math.random();
+      if ((e.cfg.weapon === "spear" || e.cfg.isBoss) && r < 0.28) {
+        e.state = "perilous_thrust";
+        e.stateTimer = 0.68;
+        e.attackHitDone = false;
+        SFX.perilous();
+      } else if ((e.cfg.isBoss || e.cfg.horns) && r < 0.45) {
+        e.state = "perilous_sweep";
+        e.stateTimer = 0.72;
+        e.attackHitDone = false;
+        SFX.perilous();
+      } else {
+        e.state = "windup";
+        e.stateTimer = e.cfg.isBoss ? 0.3 : 0.4;
+        e.comboLeft = e.cfg.isBoss && Math.random() < 0.6 ? 2 : e.cfg.horns ? 1 : 0;
+      }
+    }
+
+    function resolveEnemyHit(e, type) {
+      const p = player;
+      if (p.invulnTimer > 0) return;
+
+      if (type === "perilous_sweep") {
+        if (!p.onGround && p.pos.y > getTerrainHeight(p.pos.x, p.pos.z) + 0.8) return;
+        applyPlayerDamage(28, 35);
+        return;
+      }
+      if (type === "perilous_thrust") {
+        if (p.deflectTimer > 0) triggerPlayerDeflect(e, 34);
+        else applyPlayerDamage(32, 42);
+        return;
+      }
+
+      if (p.deflectTimer > 0) {
+        triggerPlayerDeflect(e, 28);
+      } else if (p.state === "guard") {
+        p.posture += 24;
+        SFX.block();
+        spawnSparks3D(p.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xffaa44, 10, 8);
+        if (p.posture >= p.maxPosture) {
+          p.posture = p.maxPosture;
+          p.state = "broken";
+          p.stateTimer = 0.75;
+          SFX.hit();
+        }
+      } else {
+        applyPlayerDamage(20, 22);
+      }
+    }
+
+    function triggerPlayerDeflect(e, enemyPostureDmg) {
+      const p = player;
+      p.posture = Math.min(p.maxPosture - 1, p.posture + 7);
+      e.posture = Math.min(e.maxPosture, e.posture + enemyPostureDmg);
+      SFX.deflect();
+      hitstop = 0.07;
+      shakeTime = 0.15;
+      shakeIntensity = 0.35;
+      spawnSparks3D(p.pos.clone().lerp(e.pos, 0.5).add(new THREE.Vector3(0, 1.45, 0)), 0xffdd55, 24, 12);
+      checkEnemyPostureBreak(e);
+    }
+
+    function applyPlayerDamage(hpDmg, posDmg) {
+      const p = player;
+      p.hp = Math.max(0, p.hp - hpDmg);
+      p.posture = Math.min(p.maxPosture, p.posture + posDmg);
+      p.state = "hurt";
+      p.stateTimer = 0.24;
+      p.invulnTimer = 0.35;
+      SFX.hit();
+      hitstop = 0.05;
+      shakeTime = 0.22;
+      shakeIntensity = 0.45;
+      spawnSparks3D(p.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), 0xd62828, 16, 9);
+
+      if (p.hp <= 0) {
+        gameState = "dead";
+        document.exitPointerLock?.();
+        showBanner("死", "DEATH", 1.7);
+        setTimeout(() => {
+          menuTitle.textContent = "YOU DIED";
+          menuSubtitle.innerHTML = "Hesitation is defeat.<br/>Tap <b>Right-Click / K</b> on impact to Deflect.";
+          startBtn.textContent = "RESURRECT AT TEMPLE";
+          menuOverlay.classList.remove("hidden");
+        }, 1500);
+      }
+    }
+
+    // ---------- 3D TO 2D HUD PROJECTION ----------
+    const tempVec = new THREE.Vector3();
+    function projectToScreen(vec3) {
+      tempVec.copy(vec3).project(camera);
+      if (tempVec.z > 1) return null;
+      return {
+        x: (tempVec.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-tempVec.y * 0.5 + 0.5) * window.innerHeight,
+      };
+    }
+
+    function updateHUDandWorldUI() {
+      if (!player) return;
+      playerHpBar.style.width = `${(player.hp / player.maxHp) * 100}%`;
+      playerPostureBar.style.width = `${(player.posture / player.maxPosture) * 100}%`;
+      gourdCountEl.textContent = player.gourds;
+
+      const alive = enemies.filter((e) => e.state !== "dead");
+      enemiesLeftEl.textContent = alive.length;
+
+      worldUI.querySelectorAll(".lock-dot, .deathblow-orb, .perilous-kanji").forEach((n) => n.remove());
+
+      let activeBoss = null;
+      for (const e of enemies) {
+        if (e.state === "dead") continue;
+        const dist = player.pos.distanceTo(e.pos);
+        if (e.cfg.isBoss && dist < 26) activeBoss = e;
+
+        const screenTop = projectToScreen(e.pos.clone().add(new THREE.Vector3(0, 2.55, 0)));
+        const showFloat = !e.cfg.isBoss && dist < 22 && (e.aggro || e === lockedTarget) && screenTop;
+        if (showFloat) {
+          e.uiEl.classList.remove("hidden");
+          e.uiEl.style.left = `${screenTop.x}px`;
+          e.uiEl.style.top = `${screenTop.y}px`;
+          e.uiEl.querySelector(".floating-hp > div").style.width = `${(e.hp / e.maxHp) * 100}%`;
+          e.uiEl.querySelector(".floating-pos > div").style.width = `${(e.posture / e.maxPosture) * 100}%`;
+        } else {
+          e.uiEl.classList.add("hidden");
+        }
+
+        const chest = projectToScreen(e.pos.clone().add(new THREE.Vector3(0, 1.35, 0)));
+        if (chest) {
+          if (e === lockedTarget) {
+            const dot = document.createElement("div");
+            dot.className = "lock-dot";
+            dot.style.left = `${chest.x}px`;
+            dot.style.top = `${chest.y}px`;
+            worldUI.appendChild(dot);
+          }
+          if (e.state === "broken") {
+            const orb = document.createElement("div");
+            orb.className = "deathblow-orb";
+            orb.textContent = "J";
+            orb.style.left = `${chest.x}px`;
+            orb.style.top = `${chest.y}px`;
+            worldUI.appendChild(orb);
+          }
+          if (e.state === "perilous_thrust" || e.state === "perilous_sweep") {
+            const k = document.createElement("div");
+            k.className = "perilous-kanji";
+            k.innerHTML = `危<span>${e.state === "perilous_thrust" ? "THRUST (F/L)" : "SWEEP (SPACE)"}</span>`;
+            k.style.left = `${chest.x}px`;
+            k.style.top = `${chest.y - 45}px`;
+            worldUI.appendChild(k);
+          }
+        }
+      }
+
+      const displayTarget = activeBoss || (lockedTarget && lockedTarget.cfg.nodes > 1 ? lockedTarget : null);
+      if (displayTarget) {
+        bossHud.classList.remove("hidden");
+        bossNameEl.textContent = displayTarget.cfg.name;
+        bossHpBar.style.width = `${(displayTarget.hp / displayTarget.maxHp) * 100}%`;
+        bossPostureBar.style.width = `${(displayTarget.posture / displayTarget.maxPosture) * 100}%`;
+        bossNodesEl.innerHTML = "";
+        for (let i = 0; i < displayTarget.cfg.nodes; i++) {
+          const dot = document.createElement("div");
+          dot.className = "deathblow-node" + (i >= displayTarget.nodesLeft ? " spent" : "");
+          bossNodesEl.appendChild(dot);
+        }
+      } else {
+        bossHud.classList.add("hidden");
+      }
+    }
+
+    // ---------- CAMERA & MAIN LOOP ----------
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (hitstop > 0) {
+        hitstop -= dt;
+      } else if (gameState === "playing") {
+        updatePlayer(dt);
+        updateEnemies(dt);
+        updateHUDandWorldUI();
+      }
+
+      for (const id of idols) id.flame.rotation.y += dt * 2.5;
+      const pArr = petalGeo.attributes.position.array;
+      for (let i = 0; i < petalCount; i++) {
+        pArr[i * 3] -= 1.2 * dt;
+        pArr[i * 3 + 1] -= 1.6 * dt;
+        if (pArr[i * 3 + 1] < 0) {
+          pArr[i * 3 + 1] = 24;
+          pArr[i * 3] = (player ? player.pos.x : 0) + (Math.random() - 0.5) * 120;
+          pArr[i * 3 + 2] = (player ? player.pos.z : 0) + (Math.random() - 0.5) * 120;
+        }
+      }
+      petalGeo.attributes.position.needsUpdate = true;
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.life -= dt;
+        s.vy -= 20 * dt;
+        s.mesh.position.x += s.vx * dt;
+        s.mesh.position.y += s.vy * dt;
+        s.mesh.position.z += s.vz * dt;
+        if (s.life <= 0) {
+          scene.remove(s.mesh);
+          sparks.splice(i, 1);
+        }
+      }
+
+      if (player) {
+        const camDist = 6.2;
+        const targetPos = player.pos.clone().add(new THREE.Vector3(0, 1.65, 0));
+        const camX = targetPos.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+        const camY = targetPos.y + Math.sin(camPitch) * camDist;
+        const camZ = targetPos.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+
+        const minTerrainCamY = getTerrainHeight(camX, camZ) + 0.8;
+        camera.position.set(camX, Math.max(camY, minTerrainCamY), camZ);
+        if (shakeTime > 0) {
+          shakeTime -= dt;
+          camera.position.x += (Math.random() - 0.5) * shakeIntensity;
+          camera.position.y += (Math.random() - 0.5) * shakeIntensity;
+        }
+        camera.lookAt(targetPos);
+      } else {
+        const t = now * 0.0002;
+        camera.position.set(Math.sin(t) * 28, 22, -20 + Math.cos(t) * 28);
+        camera.lookAt(0, 4, -45);
+      }
+
+      renderer.render(scene, camera);
+      for (const k in justPressed) justPressed[k] = false;
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
